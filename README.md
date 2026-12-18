@@ -1,6 +1,8 @@
 # personalized-outbound-engine
 
-Generate genuinely personalized cold emails at scale. For each prospect, the engine pulls a small set of public research signals (recent blog posts, job openings, 10-K excerpts when public, recent funding news), feeds them to Claude with a strict template that requires a concrete reference, and produces three subject + body variants. Outputs are formatted for direct upload to Apollo, Smartlead, or Outreach.
+Generate genuinely personalized cold emails at scale. For each prospect, the engine gathers a small set of research signals (recent blog posts, job openings, recent news), feeds them to Claude with a strict template that requires a concrete reference, and produces three subject + body variants. Outputs are formatted for direct upload to Apollo, Smartlead, or Outreach.
+
+> **Status:** the Claude generation step, the prompt rules and the sequencer exports are real. The research fetchers are stubs: they read sample signals from the prospects CSV instead of fetching RSS feeds, careers pages or news. Live fetchers (feedparser for blogs, SEC EDGAR for 10-K excerpts) are next.
 
 ## The GTM problem this solves
 
@@ -53,7 +55,7 @@ flowchart LR
 
 ```
 src/outbound/
-  research.py        Fetchers: blog RSS, jobs, news
+  research.py        Research fetchers (stubbed: blog RSS, jobs, news)
   prompt.py          System prompt + variant style guide
   generate.py        Generation orchestrator
   exporters.py       Apollo / Smartlead / Outreach CSV formats
