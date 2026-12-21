@@ -21,11 +21,11 @@ python -m outbound.cli generate \
   --out emails.csv
 ```
 
-Sample output row:
+The offline command produces nine rows, three labels per prospect. The fixture repeats a template so you can check the export format without making API calls. The first row is shown below.
 
-```
+```csv
 prospect_email,variant,subject,body,reference,model
-sara@notion.so,A,"Sales Engineer hire — a thought","Hi Sara — saw the SE opening you posted last week...","job_posting:Sales Engineer",claude-haiku-4-5
+sara@notion.so,A,Re: Sales Engineer,Hi Sara — saw sales engineer. We help teams like yours ship outbound at scale. Open to a 15-min look at how Acme Co handled this?,job_posting:Sales Engineer,offline-fixture
 ```
 
 ## Architecture

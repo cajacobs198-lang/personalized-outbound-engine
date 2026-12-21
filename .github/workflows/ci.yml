@@ -12,3 +12,6 @@ jobs:
           pip install -e .
       - run: ruff check src tests
       - run: pytest -v --cov=src tests/
+      - name: Run the offline README example
+        run: |
+          python -m outbound.cli generate --prospects data/prospects.csv --offer offers/series_b_devtools.yaml --variants 3 --out emails.csv

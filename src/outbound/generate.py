@@ -54,11 +54,13 @@ def generate(
     out: list[GeneratedEmail] = []
     for v in variants:
         prompt = build_user_prompt(offer, bundle, v)
+        source = model
         if classify_fn is not None:
             d = classify_fn(prompt, model)
         elif os.environ.get("ANTHROPIC_API_KEY"):
             d = _claude_email(prompt, model)
         else:
+            source = "offline-fixture"
             d = _stub_email(bundle, v)
         if d.get("error"):
             continue
@@ -68,6 +70,6 @@ def generate(
             subject=d.get("subject", ""),
             body=d.get("body", ""),
             reference=d.get("reference_used", ""),
-            model=model,
+            model=source,
         ))
     return out

@@ -41,3 +41,12 @@ def test_prompt_includes_research():
     prompt = build_user_prompt(OFFER, bundle, "A")
     assert "Sales Engineer" in prompt
     assert "Sara" in prompt
+
+
+def test_offline_draft_identifies_fixture_source(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    bundle = ResearchBundle(
+        prospect={"email": "rep@example.com", "first_name": "Sara", "company": "Example"},
+        references=[Reference(kind="job_posting", summary="Sales Engineer")],
+    )
+    assert generate(bundle, OFFER, ["A"])[0].model == "offline-fixture"
