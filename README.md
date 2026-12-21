@@ -1,6 +1,6 @@
 # personalized-outbound-engine
 
-Generate genuinely personalized cold emails at scale. For each prospect, the engine gathers a small set of research signals (recent blog posts, job openings, recent news), feeds them to Claude with a strict template that requires a concrete reference, and produces three subject + body variants. Outputs are formatted for direct upload to Apollo, Smartlead, or Outreach.
+Generate outbound email drafts from fixture research signals supplied in a CSV. The offline demo writes sample variants locally. An optional Claude integration can draft from those same inputs.
 
 > **Status:** the Claude generation step, the prompt rules and the sequencer exports are real. The research fetchers are stubs: they read sample signals from the prospects CSV instead of fetching RSS feeds, careers pages or news. Live fetchers (feedparser for blogs, SEC EDGAR for 10-K excerpts) are next.
 
@@ -11,8 +11,9 @@ Generate genuinely personalized cold emails at scale. For each prospect, the eng
 ## Quick start
 
 ```bash
-pip install -r requirements.txt
-export ANTHROPIC_API_KEY=sk-...
+python -m pip install -r requirements.txt
+python -m pip install -e .
+unset ANTHROPIC_API_KEY  # use local sample drafts
 python -m outbound.cli generate \
   --prospects data/prospects.csv \
   --offer offers/series_b_devtools.yaml \
