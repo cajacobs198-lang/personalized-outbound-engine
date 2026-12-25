@@ -16,18 +16,25 @@ class GeneratedEmail:
     model: str
 
 
-def _stub_email(bundle: ResearchBundle, variant: str) -> dict:
-    ref = bundle.references[0] if bundle.references else None
-    if not ref:
-        return {"error": "insufficient research"}
+def _stub_email(bundle: ResearchBundle, offer: dict, variant: str) -> dict:
+    ref = bundle.references[0]
+    intro = {
+        "job_posting": "I saw your opening for",
+        "blog_post": "I read your post",
+        "news": "I saw the announcement",
+    }.get(ref.kind, "I came across")
+    ask = {
+        "A": "Could I send a short example?",
+        "B": "Would it help to see a sample integration?",
+        "C": "Who on your team handles this today?",
+    }[variant]
     return {
-        "subject": f"Re: {ref.summary[:40]}",
+        "subject": ref.summary[:60],
         "body": (
-            f"Hi {bundle.prospect.get('first_name', '')} — saw "
-            f"{ref.summary.lower()}. We help teams like yours ship outbound at scale. "
-            "Open to a 15-min look at how Acme Co handled this?"
+            f"Hi {bundle.prospect.get('first_name', '')}, {intro} “{ref.summary}.” "
+            f"{offer.get('one_liner', '').strip()} {ask}"
         ),
-        "reference_used": f"{ref.kind}:{ref.summary}",
+        "reference_used": ref.citation,
     }
 
 
@@ -51,6 +58,14 @@ def generate(
     classify_fn=None,
 ) -> list[GeneratedEmail]:
     model = model or os.environ.get("LLM_MODEL", "claude-haiku-4-5-20251001")
+    references = {
+        ref.citation: ref for ref in bundle.references
+        if isinstance(ref.summary, str) and ref.summary.strip()
+        and isinstance(ref.kind, str) and ref.kind.strip()
+    }
+    if not references:
+        return []
+    bundle = ResearchBundle(prospect=bundle.prospect, references=list(references.values()))
     out: list[GeneratedEmail] = []
     for v in variants:
         prompt = build_user_prompt(offer, bundle, v)
@@ -61,15 +76,22 @@ def generate(
             d = _claude_email(prompt, model)
         else:
             source = "offline-fixture"
-            d = _stub_email(bundle, v)
-        if d.get("error"):
+            d = _stub_email(bundle, offer, v)
+        if not isinstance(d, dict) or d.get("error"):
+            continue
+        if not all(isinstance(d.get(k), str) and d[k].strip()
+                   for k in ("subject", "body", "reference_used")):
+            continue
+        # A plausible-sounding citation can still belong to a different prospect.
+        ref = references.get(d["reference_used"])
+        if ref is None or ref.summary.casefold() not in d["body"].casefold():
             continue
         out.append(GeneratedEmail(
             prospect_email=bundle.prospect.get("email", ""),
             variant=v,
-            subject=d.get("subject", ""),
-            body=d.get("body", ""),
-            reference=d.get("reference_used", ""),
+            subject=d["subject"],
+            body=d["body"],
+            reference=ref.citation,
             model=source,
         ))
     return out

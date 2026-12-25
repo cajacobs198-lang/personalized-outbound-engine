@@ -10,6 +10,10 @@ class Reference:
     url: str | None = None
     quote: str | None = None
 
+    @property
+    def citation(self) -> str:
+        return f"{self.kind}:{self.summary}"
+
 
 @dataclass
 class ResearchBundle:

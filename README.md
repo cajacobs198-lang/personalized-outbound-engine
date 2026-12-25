@@ -1,19 +1,20 @@
-# personalized-outbound-engine
+# Personalized outbound drafts
 
-Generate outbound email drafts from fixture research signals supplied in a CSV. The offline demo writes sample variants locally. An optional Claude integration can draft from those same inputs.
+Would this opening line still make sense if you sent it to someone else? A rep reviewing an email should be able to point to the specific fact that prompted it.
 
-> **Status:** the Claude generation step, the prompt rules and the sequencer exports are real. The research fetchers are stubs: they read sample signals from the prospects CSV instead of fetching RSS feeds, careers pages or news. Live fetchers (feedparser for blogs, SEC EDGAR for 10-K excerpts) are next.
+In this demo, Sara’s company is hiring an **Email Infrastructure Engineer**. The offer is a single API for product notifications and marketing campaigns. Here is the first draft from the offline example.
 
-## The GTM problem this solves
+> Hi Sara, I saw your opening for “Email Infrastructure Engineer.” We help teams send product notifications and marketing campaigns through one API. Could I send a short example?
 
-"Personalized at scale" is the most lied-about phrase in B2B sales. In practice it means a `{{first_name}}` token and a sentence that could apply to any company in the ICP. Real personalization — the kind that opens replies — requires a research step. This engine makes the research step a function call. Reps don't write per-prospect emails; they review and edit them.
+The generic CSV records `job_posting:Email Infrastructure Engineer` alongside the draft. All sample companies, contacts and research signals are fictional. The tool only writes drafts to disk.
 
-## Quick start
+## Try it offline
+
+Use Python 3.11 or newer in a virtual environment.
 
 ```bash
-python -m pip install -r requirements.txt
-python -m pip install -e .
-unset ANTHROPIC_API_KEY  # use local sample drafts
+python -m pip install -r requirements.txt -e .
+unset ANTHROPIC_API_KEY
 python -m outbound.cli generate \
   --prospects data/prospects.csv \
   --offer offers/series_b_devtools.yaml \
@@ -21,50 +22,30 @@ python -m outbound.cli generate \
   --out emails.csv
 ```
 
-The offline command produces nine rows, three labels per prospect. The fixture repeats a template so you can check the export format without making API calls. The first row is shown below.
+The [three sample prospects](data/prospects.csv) have one signal each. The example produces nine rows. Offline variants share the same opening and offer but vary the ask. Use the generic export for review because it includes the reference and model. The optional `--format apollo` and `--format smartlead` exports omit those columns.
 
-```csv
-prospect_email,variant,subject,body,reference,model
-sara@notion.so,A,Re: Sales Engineer,Hi Sara — saw sales engineer. We help teams like yours ship outbound at scale. Open to a 15-min look at how Acme Co handled this?,job_posting:Sales Engineer,offline-fixture
+## What can reach the export?
+
+| Research or draft | Decision |
+| --- | --- |
+| No usable source for a prospect | Skip before calling a model. |
+| A job title belonging to a different prospect | Reject the draft if the reference is missing from the current prospect’s research. |
+| A valid citation attached to a generic body | Reject the draft if the body omits the cited title or headline. |
+| A matching citation, the source phrase and a nonempty subject | Keep the draft for a rep to review. |
+
+The [generator](src/outbound/generate.py) checks each variant independently. A matching phrase can still appear in a misleading sentence. The rep needs to verify the source, the claim and whether the offer is relevant. See the [regression tests](tests/test_generate.py).
+
+## Research and optional generation
+
+The [offer file](offers/series_b_devtools.yaml) chooses which columns to read. The [research module](src/outbound/research.py) reads supplied job postings, blog titles and news from the CSV. It does no live research.
+
+To use Claude, set `ANTHROPIC_API_KEY`. The [prompt](src/outbound/prompt.py) includes the prospect’s name, role, company, research and offer. Use only material approved for that service. The same citation checks apply in both modes.
+
+## Tests
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-## Architecture
-
-```mermaid
-flowchart LR
-    A[Prospects CSV] --> B[Research fetcher]
-    B --> C[News + jobs + blog<br/>recent funding]
-    C --> D[Personalization prompt]
-    E[Offer YAML<br/>value prop, proof]
-    E --> D
-    D --> F[Claude]
-    F --> G[3 variants per prospect]
-    G --> H[Sequencer-format export]
-```
-
-## Design choices
-
-**Research is opt-in per source.** Calling out to ten APIs per prospect gets expensive fast. The fetcher reads a `sources:` list from the offer YAML and only calls those. Default is `[blog_rss, jobs_page, news]`, all of which are scrape-friendly.
-
-**The prompt requires a concrete reference.** The system prompt forbids vague "loved your post about company culture" lines and requires a quoted phrase or a specific fact ("the SE role you posted last Tuesday"). The model declines to generate if research is empty rather than make something up.
-
-**Three variants, not one.** A/B/C testing is built into the workflow because no single voice wins. The variants vary in tone (tight · conversational · question-led), not just wording.
-
-**Mock mode for evaluators.** With no `ANTHROPIC_API_KEY` the engine generates deterministic stub emails so the pipeline runs end-to-end. Useful for CI and for someone reading the repo to evaluate the structure.
-
-## Layout
-
-```
-src/outbound/
-  research.py        Research fetchers (stubbed: blog RSS, jobs, news)
-  prompt.py          System prompt + variant style guide
-  generate.py        Generation orchestrator
-  exporters.py       Apollo / Smartlead / Outreach CSV formats
-  cli.py
-offers/
-  series_b_devtools.yaml   Sample offer with proof points + sources
-data/
-  prospects.csv
-```
-
-MIT.
+[MIT license](LICENSE)

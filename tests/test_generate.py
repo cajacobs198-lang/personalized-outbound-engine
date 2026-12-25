@@ -1,3 +1,7 @@
+from unittest.mock import Mock
+
+import pytest
+
 from outbound.research import ResearchBundle, Reference
 from outbound.generate import generate
 from outbound.prompt import build_user_prompt
@@ -8,7 +12,7 @@ OFFER = {"one_liner": "We help X.", "proof_points": ["a", "b"], "sources": []}
 def _stub_classifier(prompt, model):
     return {
         "subject": "Re: thing",
-        "body": "Saw your job posting. We help. Open to 15 min?",
+        "body": "I saw your Sales Engineer posting. Open to 15 min?",
         "reference_used": "job_posting:Sales Engineer",
     }
 
@@ -25,12 +29,36 @@ def test_generate_returns_one_per_variant():
         assert e.prospect_email == "a@b.com"
 
 
-def test_generate_skips_when_research_empty():
-    def err_classifier(prompt, model):
-        return {"error": "insufficient research"}
-    bundle = ResearchBundle(prospect={"email": "a@b.com"}, references=[])
-    out = generate(bundle, OFFER, ["A"], classify_fn=err_classifier)
-    assert out == []
+@pytest.mark.parametrize("refs", [[], [Reference("job_posting", "  ")]])
+def test_no_research_means_no_model_call(refs):
+    classifier = Mock(side_effect=AssertionError("model should not be called"))
+    bundle = ResearchBundle(prospect={"email": "rep@example.com"}, references=refs)
+    assert generate(bundle, OFFER, ["A", "B"], classify_fn=classifier) == []
+    classifier.assert_not_called()
+
+
+@pytest.mark.parametrize("override", [
+    {"reference_used": "news:New office"},
+    {"reference_used": None},
+    {"reference_used": ["job_posting:Sales Engineer"]},
+    {"body": "Congratulations on the funding round!"},
+    {"subject": "  "},
+    {"error": "insufficient research"},
+])
+def test_unusable_drafts_never_reach_export(override):
+    bundle = ResearchBundle(prospect={}, references=[Reference("job_posting", "Sales Engineer")])
+    answer = {**_stub_classifier("", ""), **override}
+    assert generate(bundle, OFFER, ["A"], classify_fn=Mock(return_value=answer)) == []
+
+
+def test_reference_is_checked_per_prospect_and_variant():
+    job = Reference("job_posting", "Sales Engineer")
+    other = Reference("job_posting", "Product Designer")
+    valid = _stub_classifier("", "")
+    replies = Mock(side_effect=[valid, {**valid, "reference_used": other.citation}, valid])
+    drafts = generate(ResearchBundle({}, [job]), OFFER, ["A", "B"], classify_fn=replies)
+    assert [(d.variant, d.reference) for d in drafts] == [("A", job.citation)]
+    assert generate(ResearchBundle({}, [other]), OFFER, ["A"], classify_fn=replies) == []
 
 
 def test_prompt_includes_research():
@@ -39,7 +67,7 @@ def test_prompt_includes_research():
         references=[Reference(kind="job_posting", summary="Sales Engineer")],
     )
     prompt = build_user_prompt(OFFER, bundle, "A")
-    assert "Sales Engineer" in prompt
+    assert "citation: job_posting:Sales Engineer" in prompt
     assert "Sara" in prompt
 
 

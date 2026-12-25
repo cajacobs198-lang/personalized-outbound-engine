@@ -1,4 +1,4 @@
 email,first_name,last_name,title,company,_mock_blog_posts,_mock_jobs,_mock_news
-sara@notion.so,Sara,Patel,Director of Revenue Operations,Notion,"[]","[{""title"": ""Sales Engineer"", ""url"": ""https://notion.so/jobs/se""}]","[]"
-elena@linear.app,Elena,Garcia,VP Marketing,Linear,"[{""title"": ""Why we stopped tracking pipeline coverage"", ""quote"": ""We stopped tracking pipeline coverage in Q3...""}]","[]","[]"
-marc@retool.com,Marc,Bernardi,Head of Growth,Retool,"[]","[]","[{""headline"": ""Retool raises $45M Series C""}]"
+sara@northwind.example,Sara,Patel,VP Engineering,Northwind,"[]","[{""title"": ""Email Infrastructure Engineer"", ""url"": ""https://northwind.example/jobs/email""}]","[]"
+elena@harbor.example,Elena,Garcia,VP Marketing,Harbor,"[{""title"": ""Why our product emails and campaigns use different vendors""}]","[]","[]"
+marc@brightline.example,Marc,Bernardi,Head of Growth,Brightline,"[]","[]","[{""headline"": ""Brightline launches email alerts in twelve markets""}]"
